@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>도깨비 목소리</title>
+<style>
+:root{
+  --bg:#ececee; --side:#e3e3e6; --card:#ffffff; --ink:#1d1d1f; --muted:#86868b; --line:rgba(0,0,0,.08);
+  --field:#ffffff; --field-line:rgba(0,0,0,.12); --accent:#7d3cc8; --accent-ink:#fff;
+  --switch-off:#e3e3e8; --danger:#ff3b30; --ok:#28a745; --seg:#e3e3e8; --seg-on:#ffffff; --sel:rgba(125,60,200,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1e1e20; --side:#252528; --card:#2a2a2d; --ink:#f5f5f7; --muted:#98989d; --line:rgba(255,255,255,.08);
+    --field:#3a3a3d; --field-line:rgba(255,255,255,.1); --switch-off:#48484a; --seg:#3a3a3d; --seg-on:#636366;
+    --sel:rgba(170,120,255,.22); --accent:#9b5de5; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:13px/1.45 -apple-system,"Segoe UI Variable Text","Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;
+  -webkit-font-smoothing:antialiased;user-select:none;overflow:hidden}
+body{display:flex}
+nav{width:200px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 10px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px 16px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(160deg,#5b2a86,#1c1024);display:grid;place-items:center;font-size:22px}
+.brand b{display:block;font-size:14px}.brand small{color:var(--muted);font-size:11px}
+nav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--ink);font:inherit;
+  padding:8px 10px;border-radius:7px;cursor:pointer;text-align:left}
+nav button:hover{background:var(--line)}
+nav button.on{background:var(--sel);font-weight:600}
+nav .grow{flex:1}
+nav .hidebtn{display:block;background:var(--card);box-shadow:0 0 0 1px var(--field-line),var(--shadow);margin-bottom:10px;padding:9px 12px;font-weight:600}
+nav .hidebtn:hover{background:var(--sel)}
+nav .hidebtn small{display:block;font-weight:400;color:var(--muted);font-size:11px;margin-top:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:6px 10px;border-radius:999px;background:var(--card);box-shadow:var(--shadow)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:#34c759}.dot.pause{background:#ff9f0a}.dot.bad{background:var(--danger)}
+main{flex:1;min-width:0;overflow-y:auto;padding:20px 24px 30px}
+main::-webkit-scrollbar{width:8px}main::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+section.page{display:none;max-width:680px}
+section.page.on{display:block}
+h1{font-size:20px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 14px}
+h2{font-size:11px;font-weight:600;color:var(--muted);margin:18px 6px 6px}
+.group{background:var(--card);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:8px 14px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--line)}
+.row .lbl{flex:1}
+.hint{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+.pad{padding:12px 14px}
+select{appearance:none;-webkit-appearance:none;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3' fill='none' stroke='%2386868b' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 8px center;
+  border:1px solid var(--field-line);border-radius:6px;color:var(--ink);font:inherit;padding:4px 26px 4px 10px;min-width:200px;max-width:260px;outline:none}
+input[type=text],input[type=number]{background:var(--field);border:1px solid var(--field-line);border-radius:6px;color:var(--ink);
+  font:inherit;padding:5px 10px;outline:none;user-select:text}
+select:focus,input:focus,textarea:focus{box-shadow:0 0 0 3px rgba(125,60,200,.3)}
+textarea{width:100%;height:76px;resize:none;background:var(--field);border:1px solid var(--field-line);border-radius:8px;color:var(--ink);
+  font:14px/1.5 inherit;font-family:inherit;outline:none;padding:8px 10px;user-select:text}
+.switch{position:relative;width:38px;height:22px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch i{position:absolute;inset:0;border-radius:11px;background:var(--switch-off);transition:.2s;cursor:pointer}
+.switch i::after{content:"";position:absolute;width:18px;height:18px;left:2px;top:2px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
+.switch input:checked+i{background:#34c759}
+.switch input:checked+i::after{transform:translateX(16px)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--seg);border-radius:7px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;padding:4px 10px;border-radius:5px;cursor:pointer}
+.seg button.on{background:var(--seg-on);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.slider{display:flex;align-items:center;gap:10px}
+input[type=range]{-webkit-appearance:none;width:180px;height:4px;border-radius:2px;background:var(--switch-off);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer}
+.val{width:52px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.btn{border:0;border-radius:6px;padding:5px 14px;font:inherit;cursor:pointer;background:var(--seg-on);color:var(--ink);box-shadow:0 0 0 1px var(--field-line),var(--shadow)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:none;font-weight:600}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:3px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qrwrap{display:flex;gap:18px;align-items:center}
+.qr{width:170px;height:170px;flex:none;background:#fff;border-radius:10px;padding:6px}
+.qr svg{width:100%;height:100%}
+.url{font:12px/1.4 Consolas,monospace;word-break:break-all;color:var(--muted);user-select:text}
+.list .item{display:flex;align-items:center;gap:8px;padding:8px 14px;position:relative}
+.list .item+.item::before{content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--line)}
+.list .item .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:5px}
+.icon-btn:hover{background:var(--line);color:var(--ink)}
+.empty{color:var(--muted);padding:14px}
+.hist{display:grid;grid-template-columns:64px 56px 90px 1fr;gap:4px 10px;padding:10px 14px;font-size:12.5px}
+.hist .m{color:var(--muted)}
+.hist .x{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:var(--card);border-radius:10px;box-shadow:var(--shadow);margin-bottom:10px}
+.card .head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 4px}
+.card .head b{font-size:14px}
+.badge{font-size:11px;color:var(--accent);margin-left:6px}
+.steps{margin:0;padding:4px 14px 12px 32px;color:var(--ink)}
+.steps li{margin:4px 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:8px 16px;border-radius:999px;
+  font-size:12.5px;opacity:0;transition:.2s;pointer-events:none}
+#toast.show{opacity:1}
+.meter{width:140px;height:8px;border-radius:4px;background:var(--switch-off);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:#34c759;transition:width .15s}
+.btn.rec{background:var(--danger);color:#fff;box-shadow:none;font-weight:600}
+.rectime{font:600 15px/1 Consolas,monospace;min-width:52px}
+.hidden{display:none!important}
+.warn{background:rgba(255,59,48,.1);color:var(--danger);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand"><div class="logo">👹</div><div><b>도깨비 목소리</b><small id="ver"></small></div></div>
+  <button data-p="home" class="on">🏠 홈</button>
+  <button data-p="voices">🎭 목소리</button>
+  <button data-p="clone">🧬 목소리 복제</button>
+  <button data-p="phrases">💬 자주 쓰는 말</button>
+  <button data-p="connect">📱 폰 연결</button>
+  <button data-p="history">📜 기록</button>
+  <button data-p="settings">⚙️ 설정</button>
+  <div class="grow"></div>
+  <button class="hidebtn" id="hide_btn" title="창을 숨기고 백그라운드에서 계속 받습니다. 시계 옆 유령 아이콘을 누르면 다시 열려요.">🫥 숨기기<small>백그라운드에서 계속 받기</small></button>
+  <div class="pill"><span class="dot" id="dot"></span><span id="stat">시작 중…</span></div>
+</nav>
+
+<main>
+  <div class="warn hidden" id="err"></div>
+
+  <!-- 홈 -->
+  <section class="page on" id="p-home">
+    <h1>홈</h1>
+    <p class="lead">폰에서 보낸 글이나 목소리가 이 PC 스피커에서 무서운 목소리로 나옵니다.</p>
+    <div class="group">
+      <div class="row"><span class="lbl">폰에서 보낸 소리 받기<span class="hint">끄면 폰에서 보내도 소리가 나지 않습니다</span></span>
+        <label class="switch"><input type="checkbox" id="recv"><i></i></label></div>
+    </div>
+
+    <h2>이 PC에서 바로 보내기</h2>
+    <div class="group pad">
+      <div class="seg" id="home_preset" style="margin-bottom:10px"></div>
+      <textarea id="home_text" placeholder="예) 너, 아직도 안 잤니? 당장 자!! 안 자면… 데리러 간다.  (Ctrl+Enter 로 보내기)"></textarea>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn primary" id="home_send">📢 들려주기</button>
+        <button class="btn" id="home_stop">⏹ 멈추기</button>
+        <span style="flex:1"></span>
+        <span class="slider"><span class="m">볼륨</span><input type="range" id="home_vol" min="10" max="100" step="5" value="100"><span class="val" id="home_volv"></span></span>
+      </div>
+      <div class="actions" style="margin-top:10px" id="home_sfx"></div>
+    </div>
+
+    <h2>폰으로 접속하기</h2>
+    <div class="group pad">
+      <div class="qrwrap">
+        <div class="qr" id="qr_small"></div>
+        <div>
+          <div style="font-weight:600;margin-bottom:4px">폰 카메라로 QR 코드를 찍으세요</div>
+          <div class="hint" style="margin-bottom:8px">폰과 이 PC가 같은 와이파이에 있어야 합니다. 처음 한 번은 ‘안전하지 않음’ 경고에서 계속 진행하세요. 자세한 방법은 📱 폰 연결 메뉴에 있습니다. <b>밖(LTE·5G)에서도 보내려면</b> 📱 폰 연결 → 텔레그램을 설정하세요 (텔레그램 앱만 있으면 됨).</div>
+          <div class="url" id="url_small"></div>
+        </div>
+      </div>
+    </div>
+
+    <h2>최근</h2>
+    <div class="group"><div id="home_hist"></div></div>
+  </section>
+
+  <!-- 목소리 -->
+  <section class="page" id="p-voices">
+    <h1>목소리</h1>
+    <p class="lead">목소리마다 음높이·굵기·억양·말 속도·쉼·울림을 바꿀 수 있습니다. 바꾸면 바로 저장되고, 폰에서 보내는 소리에도 적용됩니다.</p>
+    <div class="group" style="margin-bottom:12px">
+      <div class="row"><span class="lbl">기본 목소리<span class="hint">폰에서 처음 열었을 때 선택되는 목소리</span></span><select id="default_preset"></select></div>
+      <div class="row"><span class="lbl">문장부호 감정 표현<span class="hint">! 세고 크게 · ? 끝을 올려 묻듯이 · , 잠깐 쉬고 · … 여운을 남기며 작아지게 · . 단호하게 (!! 처럼 겹치면 더 강하게). 0%면 끔</span></span>
+        <span class="slider"><input type="range" id="emotion" min="0" max="2" step="0.1"><span class="val" id="emotion_v"></span></span></div>
+    </div>
+    <div class="row" style="padding:0 4px 8px">
+      <input type="text" id="try_text" value="너, 아직도 안 잤니? 당장 자!! 안 자면… 데리러 간다." style="flex:1">
+    </div>
+    <div id="preset_cards"></div>
+  </section>
+
+  <!-- 목소리 복제 -->
+  <section class="page" id="p-clone">
+    <h1>목소리 복제</h1>
+    <p class="lead">음성 파일을 넣으면 그 목소리로 말하게 만듭니다. 글자로 보낸 말도, 폰으로 녹음한 엄마·아빠 목소리도 이 목소리로 바뀝니다.</p>
+    <div class="group pad">
+      <div style="font-weight:600;margin-bottom:6px">좋은 참고 음성</div>
+      <ul class="steps" style="padding:0 0 8px 18px">
+        <li><b>한 사람</b>만 말하는 부분 (대화·여러 사람 X)</li>
+        <li><b>배경음악·효과음 없이</b> 깨끗한 말소리일수록 닮습니다</li>
+        <li>10초 ~ 3분 (긴 파일은 앞 10분까지 사용) · wav · mp3 · flac · ogg</li>
+      </ul>
+      <div class="actions">
+        <input type="text" id="clone_name" placeholder="이름 (예: 할머니, 무서운 아저씨) — 파일·녹음 등록 때 공통" style="flex:1">
+        <button class="btn primary" id="clone_add">🎵 음성 파일 고르기</button>
+      </div>
+      <div class="hint" id="clone_status" style="margin-top:8px"></div>
+    </div>
+    <h2>PC 소리 바로 녹음</h2>
+    <div class="group pad">
+      <div class="hint" style="margin-bottom:10px">유튜브·영상 등 <b>PC에서 재생 중인 소리</b>를 그대로 녹음해 위 목소리 등록에 씁니다. 녹음하는 동안 음악·알림 같은 다른 소리는 꺼 두세요. 소리가 없는 구간은 자동으로 빠지고, 10분이 되면 저절로 멈춥니다.</div>
+      <div class="row" style="padding:0 0 10px"><span class="lbl">녹음할 스피커</span><select id="rec_dev"><option value="">Windows 기본 스피커</option></select></div>
+      <div class="actions">
+        <button class="btn primary" id="rec_btn">⏺ 녹음 시작</button>
+        <span class="rectime" id="rec_time">0:00</span>
+        <span class="meter"><i id="rec_meter"></i></span>
+        <span class="hint" id="rec_hint"></span>
+      </div>
+      <div class="actions hidden" id="rec_done" style="margin-top:12px">
+        <span id="rec_info" style="flex:1"></span>
+        <button class="btn small" id="rec_play">▶ 들어보기</button>
+        <button class="btn small primary" id="rec_reg">🧬 이 녹음으로 목소리 등록</button>
+        <button class="btn small" id="rec_folder">📁 폴더</button>
+      </div>
+    </div>
+    <h2>등록한 목소리</h2>
+    <div class="group list" id="clone_list"></div>
+    <h2>쓰는 법</h2>
+    <div class="group pad">
+      🎭 <b>목소리</b> 메뉴에서 괴물·속삭임·기본 등 원하는 목소리의 ‘목소리’ 칸을 <b>🧬 이름</b>으로 고르세요.
+      효과 없이 그 목소리 그대로 쓰려면 아래 목록의 <b>[기본에 쓰기]</b>를 누르고 🔈 기본으로 보내면 됩니다.
+      <div class="hint" style="margin-top:8px">처음 쓸 때 준비에 몇 초 걸리고, 한 문장에 1~3초 정도 더 걸립니다. 만든 소리에는 들리지 않는 ‘AI 음성’ 표시(워터마크)가 들어갑니다. 집에서 개인적으로만 쓰고, 그 사람인 것처럼 밖에 공유하지 마세요.</div>
+    </div>
+  </section>
+
+  <!-- 자주 쓰는 말 -->
+  <section class="page" id="p-phrases">
+    <h1>자주 쓰는 말</h1>
+    <p class="lead">폰 화면에 버튼으로 나옵니다. 누르면 바로 재생돼요. 여기서 고치면 모든 폰에 똑같이 적용됩니다.</p>
+    <div class="group list" id="phrase_list"></div>
+    <div class="actions" style="margin-top:10px">
+      <input type="text" id="new_phrase" placeholder="새 문장 (예: 숙제 다 했니…?)" style="flex:1">
+      <button class="btn primary" id="add_phrase">추가</button>
+    </div>
+  </section>
+
+  <!-- 폰 연결 -->
+  <section class="page" id="p-connect">
+    <h1>폰 연결</h1>
+    <p class="lead">두 가지 방법이 있어요. 집에서는 <b>브라우저</b>, 밖에서는 <b>텔레그램</b>이 편합니다.</p>
+
+    <h2>사용법</h2>
+    <div class="group pad">
+      <div style="font-weight:600">🏠 브라우저 — 같은 와이파이 · 앱 설치 없음</div>
+      <ol class="steps" style="padding-left:18px">
+        <li>폰을 이 PC와 <b>같은 와이파이</b>에 연결하고, 아래 <b>브라우저 QR</b>을 폰 카메라로 찍습니다.</li>
+        <li>‘안전하지 않은 연결’ 경고가 나오면 진행합니다 (집 안에서만 쓰는 인증서라서 나옵니다).<br>
+          <span class="hint">아이폰 Safari: 세부사항 보기 → 이 웹 사이트 방문 · 안드로이드 Chrome: 고급 → 안전하지 않음으로 이동</span></li>
+        <li>공유 버튼(아이폰)·메뉴(안드로이드)에서 <b>홈 화면에 추가</b>하면 앱처럼 쓸 수 있습니다.</li>
+        <li>PC에 Windows 방화벽 창이 뜨면 <b>허용</b>을 누르세요. 폰이 연결되지 않으면 와이파이 네트워크 종류를 ‘개인’으로 바꾸거나 방화벽에서 ‘공용’도 허용하세요.</li>
+      </ol>
+      <div style="font-weight:600;margin-top:10px">📲 텔레그램 — 어디서나(LTE·5G) · 텔레그램 앱만</div>
+      <ol class="steps" style="padding-left:18px">
+        <li>텔레그램에서 <b>@BotFather</b> → <code>/newbot</code> → 봇 이름과 아이디(끝이 bot)를 정하면 <b>토큰</b>을 줍니다.</li>
+        <li>아래 텔레그램 칸에 토큰을 붙여 넣고 <b>[연결]</b>.</li>
+        <li>나타난 <b>텔레그램 QR</b>을 가족 폰으로 찍고 <b>시작(Start)</b>을 누르면 연결 끝 (QR은 한 번 쓰면 새것으로 바뀜).</li>
+        <li>대화방 아래 버튼으로 목소리를 고르고, 글자나 🎤 음성 메시지를 보내면 PC에서 재생됩니다.</li>
+      </ol>
+    </div>
+
+    <h2>🏠 브라우저로 연결 (같은 와이파이)</h2>
+    <div class="group pad">
+      <div class="qrwrap">
+        <div class="qr" id="qr_big" style="width:220px;height:220px"></div>
+        <div style="flex:1">
+          <div style="font-weight:600;margin-bottom:6px">접속 주소</div>
+          <div class="url" id="url_big"></div>
+          <div class="actions" style="margin-top:10px">
+            <button class="btn small" id="copy_url">주소 복사</button>
+            <button class="btn small" id="copy_local">이 PC용 주소 복사</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2>📲 텔레그램으로 연결 (어디서나)</h2>
+    <div class="group pad">
+      <div id="tg_setup">
+        <div class="actions" style="margin-bottom:10px"><span class="hint" style="flex:1">BotFather 가 준 토큰을 붙여 넣고 [연결]을 누르세요.</span><button class="btn small" id="tg_bf">BotFather 열기</button></div>
+        <div class="actions"><input type="text" id="tg_token" placeholder="예) 123456789:AAH... (BotFather 토큰)" style="flex:1"><button class="btn primary" id="tg_save">연결</button></div>
+      </div>
+      <div id="tg_on" class="hidden">
+        <div class="qrwrap">
+          <div class="qr" id="tg_qr" style="width:200px;height:200px"></div>
+          <div style="flex:1">
+            <div style="font-weight:600;margin-bottom:4px" id="tg_title"></div>
+            <div class="hint" style="margin-bottom:8px">폰 카메라로 QR을 찍으면 텔레그램이 열립니다 → <b>시작(Start)</b>을 누르면 연결 끝. 가족 폰마다 한 번씩 찍으세요. (QR은 한 번 쓰면 새것으로 바뀌어요)</div>
+            <div class="url" id="tg_link"></div>
+            <div class="actions" style="margin-top:8px"><button class="btn small" id="tg_copy">링크 복사</button><button class="btn small" id="tg_code">QR 새로 만들기</button><button class="btn small danger" id="tg_clear">텔레그램 연결 해제</button></div>
+          </div>
+        </div>
+        <div style="font-weight:600;margin:12px 0 4px">연결된 사람</div>
+        <div id="tg_chats"></div>
+      </div>
+      <div class="hint" id="tg_status" style="margin-top:8px"></div>
+    </div>
+
+    <h2>접속한 기기</h2>
+    <div class="group" id="client_list"></div>
+    <h2>보안</h2>
+    <div class="group">
+      <div class="row"><span class="lbl">접속 키 새로 만들기<span class="hint">이전에 연결한 폰은 모두 끊기고, 새 QR 코드로 다시 접속해야 합니다</span></span>
+        <button class="btn danger" id="new_token">새로 만들기</button></div>
+      <div class="row"><span class="lbl">포트<span class="hint">보통은 바꿀 필요가 없습니다</span></span>
+        <span class="actions"><input type="number" id="port" style="width:90px"><button class="btn" id="save_port">적용</button></span></div>
+    </div>
+  </section>
+
+  <!-- 기록 -->
+  <section class="page" id="p-history">
+    <h1>기록</h1>
+    <p class="lead">프로그램을 켠 뒤 재생한 내용입니다 (끄면 지워집니다).</p>
+    <div class="group"><div id="full_hist"></div></div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="page" id="p-settings">
+    <h1>설정</h1>
+    <p class="lead">바꾸면 바로 저장됩니다.</p>
+    <h2>소리</h2>
+    <div class="group">
+      <div class="row"><span class="lbl">스피커</span><select id="output_device"></select></div>
+      <div class="row"><span class="lbl">최대 볼륨<span class="hint">폰의 볼륨은 이 안에서 조절됩니다. 아이 귀를 위해 너무 높이지 마세요</span></span>
+        <span class="slider"><input type="range" id="max_volume" min="5" max="100" step="5"><span class="val" id="max_volume_v"></span></span></div>
+      <div class="row"><span class="lbl">재생 전 무음<span class="hint">블루투스 스피커가 첫 글자를 먹으면 늘려 주세요</span></span>
+        <span class="slider"><input type="range" id="lead_silence" min="0" max="1.5" step="0.1"><span class="val" id="lead_silence_v"></span></span></div>
+    </div>
+    <h2>실행</h2>
+    <div class="group">
+      <div class="row"><span class="lbl">Windows 시작할 때 자동 실행<span class="hint">창 없이 알림 영역(시계 옆)에서 조용히 켜집니다</span></span>
+        <label class="switch"><input type="checkbox" id="autostart"><i></i></label></div>
+      <div class="row"><span class="lbl">창을 닫아도 계속 받기<span class="hint">끄면 창을 닫을 때 프로그램이 완전히 꺼집니다</span></span>
+        <label class="switch"><input type="checkbox" id="close_to_tray"><i></i></label></div>
+    </div>
+    <h2>기타</h2>
+    <div class="group">
+      <div class="row"><span class="lbl">설정·오류 기록 폴더</span><button class="btn" id="open_folder">열기</button></div>
+      <div class="row"><span class="lbl">프로그램 끝내기<span class="hint">폰에서 보내도 더 이상 소리가 나지 않습니다</span></span><button class="btn danger" id="quit">끝내기</button></div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+let INIT, homePreset;
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
+function copy(text) { navigator.clipboard.writeText(text).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다')); }
+
+// ── 메뉴 ──
+document.querySelectorAll('nav button[data-p]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button[data-p]').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section.page').forEach(s => s.classList.toggle('on', s.id === 'p-' + b.dataset.p));
+});
+
+// ── 시작 ──
+window.addEventListener('pywebviewready', async () => {
+  INIT = await pywebview.api.init();
+  const s = INIT.settings;
+  $('#ver').textContent = 'v' + INIT.version;
+  homePreset = s.default_preset;
+  buildPresetSeg(); buildSfx(); buildPresetCards(); buildPhrases(INIT.phrases); buildClones(INIT.clones); loadRecDevices();
+
+  $('#default_preset').innerHTML = INIT.presets.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  $('#default_preset').value = s.default_preset;
+  $('#default_preset').onchange = () => saveSettings();
+
+  $('#output_device').innerHTML = '<option value="">Windows 기본 스피커</option>' +
+    INIT.devices.map(d => `<option>${d.replace(/</g, '&lt;')}</option>`).join('');
+  $('#output_device').value = s.output_device;
+  slider('#max_volume', s.max_volume, v => v + '%', saveSettings);
+  slider('#lead_silence', s.lead_silence, v => (+v).toFixed(1) + '초', saveSettings);
+  slider('#home_vol', 100, v => v + '%');
+  slider('#emotion', s.emotion ?? 1, v => Math.round(v * 100) + '%', saveSettings);
+  $('#output_device').onchange = saveSettings;
+  $('#close_to_tray').checked = s.close_to_tray; $('#close_to_tray').onchange = saveSettings;
+  $('#autostart').checked = INIT.autostart;
+  $('#autostart').onchange = async e => { const r = await pywebview.api.set_autostart(e.target.checked); if (!r.ok) { toast(r.message); e.target.checked = !e.target.checked; } else toast(e.target.checked ? '다음 부팅부터 자동으로 켜집니다' : '자동 실행을 껐습니다'); };
+  $('#port').value = s.port;
+  $('#recv').onchange = e => pywebview.api.set_paused(!e.target.checked);
+  refresh(); setInterval(refresh, 1500);
+  tgRefresh(); setInterval(tgRefresh, 3000);
+});
+
+function slider(sel, val, fmt, onchange) {
+  const r = $(sel), v = $(sel + 'v') || $(sel + '_v');
+  r.value = val; const show = () => v && (v.textContent = fmt(r.value)); show();
+  r.oninput = show; if (onchange) r.onchange = onchange;
+}
+
+function saveSettings() {
+  pywebview.api.save_settings({
+    default_preset: $('#default_preset').value, max_volume: +$('#max_volume').value,
+    output_device: $('#output_device').value, lead_silence: +$('#lead_silence').value,
+    close_to_tray: $('#close_to_tray').checked,
+    emotion: +$('#emotion').value,
+  });
+}
+
+// ── 홈: 바로 보내기 ──
+function buildPresetSeg() {
+  const seg = $('#home_preset'); seg.innerHTML = '';
+  INIT.presets.forEach(p => {
+    const b = el('button', p.id === homePreset ? 'on' : '', p.name);
+    b.onclick = () => { homePreset = p.id; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+    seg.appendChild(b);
+  });
+}
+function buildSfx() {
+  const box = $('#home_sfx'); box.innerHTML = '';
+  INIT.sfx.forEach(s => { const b = el('button', 'btn small', s.name); b.onclick = () => run(pywebview.api.sfx(s.id, +$('#home_vol').value), s.name); box.appendChild(b); });
+}
+async function run(promise, label) {
+  toast('⏳ 만드는 중…');
+  const r = await promise;
+  toast(r.ok ? `🔊 ${label || '재생'}${r.seconds ? ` (${r.seconds}초)` : ''}` : '⚠️ ' + r.message);
+  return r.ok;
+}
+async function homeSend() {
+  const t = $('#home_text').value.trim(); if (!t) return;
+  if (await run(pywebview.api.say(t, homePreset, +$('#home_vol').value))) $('#home_text').value = '';
+}
+$('#home_send').onclick = homeSend;
+$('#home_text').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) homeSend(); });
+$('#home_stop').onclick = () => { pywebview.api.stop(); toast('⏹ 멈춤'); };
+
+// ── 목소리 ──
+function buildPresetCards() {
+  const box = $('#preset_cards'); box.innerHTML = '';
+  INIT.presets.forEach(p => {
+    const c = el('div', 'card');
+    c.innerHTML = `
+      <div class="head"><b>${p.name}<span class="badge">${p.desc}</span></b>
+        <span class="actions"><button class="btn small primary" data-a="try">▶ 미리 듣기</button><button class="btn small" data-a="reset">기본값</button></span></div>
+      <div class="row"><span class="lbl">목소리<span class="hint">🧬 복제 목소리를 고르면 글자도, 폰 녹음도 그 목소리로 바뀝니다</span></span><select data-k="voice">${INIT.voices.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></div>
+      <div class="row"><span class="lbl">음높이<span class="hint">목소리 높낮이 (반음)</span></span><span class="slider"><input type="range" data-k="pitch" min="-12" max="12" step="1"><span class="val"></span></span></div>
+      <div class="row"><span class="lbl">굵기<span class="hint">왼쪽일수록 몸집 큰 목소리, 오른쪽일수록 작고 가는 목소리</span></span><span class="slider"><input type="range" data-k="formant" min="0.65" max="1.4" step="0.01"><span class="val"></span></span></div>
+      <div class="row"><span class="lbl">억양<span class="hint">왼쪽은 단조롭고 위협적, 오른쪽은 생동감 있게</span></span><span class="slider"><input type="range" data-k="intonation" min="0" max="2" step="0.05"><span class="val"></span></span></div>
+      <div class="row"><span class="lbl">말 속도</span><span class="slider"><input type="range" data-k="speed" min="-50" max="50" step="5"><span class="val"></span></span></div>
+      <div class="row"><span class="lbl">문장 사이 쉼<span class="hint">글자로 보낼 때 문장(. ? ! …)마다 멈추는 시간</span></span><span class="slider"><input type="range" data-k="pause" min="0" max="2" step="0.05"><span class="val"></span></span></div>
+      <div class="row"><span class="lbl">울림<span class="hint">공간감. 너무 높이면 말이 뭉개집니다</span></span><span class="slider"><input type="range" data-k="space" min="0" max="2" step="0.1"><span class="val"></span></span></div>`;
+    const sign = v => (v > 0 ? '+' : '') + v;
+    const fmt = {pitch: v => sign(v) + '음', speed: v => sign(v) + '%', space: v => Math.round(v * 100) + '%',
+      formant: v => Math.round(v * 100) + '%', intonation: v => Math.round(v * 100) + '%', pause: v => (+v).toFixed(2) + '초'};
+    const KEYS = Object.keys(fmt);
+    const fill = d => {
+      c.querySelector('[data-k=voice]').value = d.voice;
+      KEYS.forEach(k => { const r = c.querySelector(`[data-k=${k}]`); r.value = d[k]; r.nextElementSibling.textContent = fmt[k](r.value); });
+    };
+    const read = () => Object.assign({voice: c.querySelector('[data-k=voice]').value},
+      Object.fromEntries(KEYS.map(k => [k, +c.querySelector(`[data-k=${k}]`).value])));
+    fill(p);
+    c.querySelectorAll('[data-k]').forEach(i => {
+      i.oninput = () => { if (fmt[i.dataset.k]) i.nextElementSibling.textContent = fmt[i.dataset.k](i.value); };
+      i.onchange = () => pywebview.api.save_preset(p.id, read());
+    });
+    c.querySelector('[data-a=try]').onclick = () => run(pywebview.api.say($('#try_text').value || '안녕', p.id, 100), p.name);
+    c.querySelector('[data-a=reset]').onclick = async () => { await pywebview.api.reset_preset(p.id); fill(p.default); toast('기본값으로 되돌렸습니다'); };
+    box.appendChild(c);
+  });
+}
+
+// ── 목소리 복제 ──
+function buildClones(list) {
+  const box = $('#clone_list'); box.innerHTML = '';
+  if (!list.length) { box.appendChild(el('div', 'empty', '아직 없습니다. 위에서 음성 파일을 넣어 주세요.')); return; }
+  list.forEach(v => {
+    const row = el('div', 'item');
+    const t = el('span', 't'); t.innerHTML = `<b>🧬 ${v.name.replace(/</g, '&lt;')}</b> <span class="m">· ${v.base_voice.includes('SunHi') ? '여자' : '남자'} 바탕 · ${v.f0}Hz · ${v.seconds}초 · ${v.created}</span>`;
+    const play = el('button', 'btn small primary', '▶ 들어보기');
+    play.onclick = () => run(pywebview.api.clone_preview(v.id, $('#try_text').value, 'plain'), v.name);
+    const use = el('button', 'btn small', '기본에 쓰기');
+    use.onclick = async () => {
+      const plain = INIT.presets.find(p => p.id === 'plain');
+      await pywebview.api.save_preset('plain', Object.assign({}, plain, {voice: 'clone:' + v.id}));
+      await reloadInit(); toast(`🔈 기본 목소리를 ‘${v.name}’(으)로 바꿨습니다`);
+    };
+    const ren = el('button', 'icon-btn', '✎'); ren.title = '이름 바꾸기';
+    ren.onclick = async () => { const n = prompt('새 이름', v.name); if (n) { const r = await pywebview.api.rename_clone(v.id, n); await reloadInit(); } };
+    const del = el('button', 'icon-btn', '✕'); del.title = '삭제';
+    del.onclick = async () => { if (!confirm(`‘${v.name}’ 목소리를 지울까요?`)) return; await pywebview.api.remove_clone(v.id); await reloadInit(); };
+    row.append(t, play, use, ren, del); box.appendChild(row);
+  });
+}
+async function reloadInit() {
+  INIT = await pywebview.api.init();
+  buildPresetCards(); buildClones(INIT.clones);
+}
+$('#clone_add').onclick = async () => {
+  const b = $('#clone_add'); b.disabled = true;
+  $('#clone_status').textContent = '⏳ 파일을 고른 뒤 목소리를 분석하는 중… (처음엔 10~30초 걸릴 수 있어요)';
+  const r = await pywebview.api.add_clone($('#clone_name').value);
+  b.disabled = false;
+  if (r.cancel) { $('#clone_status').textContent = ''; return; }
+  if (!r.ok) { $('#clone_status').textContent = '⚠️ ' + r.message; return; }
+  $('#clone_name').value = '';
+  $('#clone_status').textContent = `✅ ‘${r.voice.name}’ 등록 완료 — ▶ 들어보기로 확인하세요`;
+  await reloadInit();
+};
+
+// ── PC 소리 녹음 ──
+let recTimer = null;
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+async function recPoll() {
+  const st = await pywebview.api.rec_status();
+  if (!recTimer) return;  // 이미 멈춤 버튼을 누른 뒤 도착한 응답은 무시
+  $('#rec_time').textContent = mmss(st.recorded);
+  $('#rec_meter').style.width = Math.round(st.level * 100) + '%';
+  $('#rec_hint').textContent = st.active ? (st.level < 0.02 ? 'PC에서 소리를 틀어 주세요…' : '녹음 중') : '';
+  if (!st.active && recTimer) { clearInterval(recTimer); recTimer = null; recUI(false); if (st.last) recDone(st.last); }
+}
+function recUI(on) {
+  const b = $('#rec_btn');
+  b.textContent = on ? '⏹ 녹음 멈추기' : '⏺ 녹음 시작';
+  b.className = 'btn ' + (on ? 'rec' : 'primary');
+  $('#rec_dev').disabled = on;
+}
+function recDone(last) {
+  $('#rec_done').classList.remove('hidden');
+  $('#rec_info').innerHTML = `✅ <b>${last.seconds}초</b> 녹음됨 <span class="m">· ${last.name}</span>`;
+}
+$('#rec_btn').onclick = async () => {
+  if (recTimer) {
+    clearInterval(recTimer); recTimer = null;
+    const r = await pywebview.api.rec_stop(); recUI(false); $('#rec_meter').style.width = '0'; $('#rec_hint').textContent = '';
+    if (!r.ok) { toast('⚠️ ' + r.message); $('#rec_hint').textContent = r.message; return; }
+    recDone(r.last); toast('녹음을 저장했습니다');
+    return;
+  }
+  const r = await pywebview.api.rec_start($('#rec_dev').value);
+  if (!r.ok) { toast('⚠️ ' + r.message); return; }
+  $('#rec_done').classList.add('hidden'); recUI(true);
+  recTimer = setInterval(recPoll, 250);
+};
+$('#rec_play').onclick = async () => { const r = await pywebview.api.rec_play(); toast(r.ok ? '▶ 녹음 재생' : '⚠️ ' + r.message); };
+$('#rec_folder').onclick = () => pywebview.api.rec_folder();
+$('#rec_reg').onclick = async () => {
+  const b = $('#rec_reg'); b.disabled = true; toast('⏳ 목소리를 분석하는 중…');
+  const r = await pywebview.api.rec_register($('#clone_name').value);
+  b.disabled = false;
+  if (!r.ok) { toast('⚠️ ' + r.message); return; }
+  $('#clone_name').value = '';
+  $('#clone_status').textContent = `✅ ‘${r.voice.name}’ 등록 완료 — 아래 목록에서 ▶ 들어보기로 확인하세요`;
+  toast('등록했습니다'); await reloadInit();
+};
+async function loadRecDevices() {
+  const list = await pywebview.api.rec_devices();
+  $('#rec_dev').innerHTML = '<option value="">Windows 기본 스피커</option>' + list.map(d => `<option>${d.replace(/</g, '&lt;')}</option>`).join('');
+}
+
+// ── 텔레그램 ──
+async function tgRefresh() {
+  const t = await pywebview.api.tg_info();
+  if (t.hidden) return;
+  $('#tg_setup').classList.toggle('hidden', t.has_token && !t.error.includes('토큰'));
+  $('#tg_on').classList.toggle('hidden', !t.username);
+  if (t.username) {
+    $('#tg_title').textContent = `✅ @${t.username} 실행 중`;
+    if ($('#tg_link').textContent !== t.link) { $('#tg_link').textContent = t.link; $('#tg_qr').innerHTML = t.qr; }
+  }
+  $('#tg_status').textContent = t.error ? '⚠️ ' + t.error : (t.has_token && !t.username ? '⏳ 텔레그램에 연결하는 중…' : '');
+  $('#tg_chats').innerHTML = t.chats.length
+    ? t.chats.map(c => `<div class="row" style="padding-left:0"><span class="lbl">📱 ${c.name.replace(/</g, '&lt;')}<span class="hint">지금 목소리: ${c.preset}</span></span><button class="btn small danger" data-tgdel="${c.id}">연결 끊기</button></div>`).join('')
+    : '<div class="hint">아직 없습니다. 위 QR을 폰으로 찍어 주세요.</div>';
+  document.querySelectorAll('[data-tgdel]').forEach(b => b.onclick = async () => { await pywebview.api.tg_remove_chat(b.dataset.tgdel); tgRefresh(); });
+}
+$('#tg_bf').onclick = () => pywebview.api.tg_open_botfather();
+$('#tg_save').onclick = async () => {
+  const b = $('#tg_save'); b.disabled = true; $('#tg_status').textContent = '⏳ 확인 중…';
+  const r = await pywebview.api.tg_set_token($('#tg_token').value); b.disabled = false;
+  if (!r.ok) { $('#tg_status').textContent = '⚠️ ' + r.message; return; }
+  $('#tg_token').value = ''; toast(`@${r.username} 연결됨 — QR을 폰으로 찍으세요`);
+  setTimeout(tgRefresh, 1500);
+};
+$('#tg_copy').onclick = () => copy($('#tg_link').textContent);
+$('#tg_code').onclick = async () => { await pywebview.api.tg_new_code(); tgRefresh(); toast('새 QR을 만들었습니다'); };
+$('#tg_clear').onclick = async () => { if (!confirm('텔레그램 연결을 해제할까요? 연결된 사람도 모두 끊깁니다.')) return; await pywebview.api.tg_clear(); tgRefresh(); };
+
+// ── 자주 쓰는 말 ──
+let phrases = [];
+function buildPhrases(list) {
+  phrases = list; const box = $('#phrase_list'); box.innerHTML = '';
+  if (!phrases.length) box.appendChild(el('div', 'empty', '아직 없습니다. 아래에서 추가하세요.'));
+  phrases.forEach((p, i) => {
+    const row = el('div', 'item');
+    const play = el('button', 'icon-btn', '▶'); play.title = '지금 들려주기 (홈에서 고른 목소리)';
+    play.onclick = () => run(pywebview.api.say(p, homePreset, +$('#home_vol').value));
+    const t = el('span', 't', p); t.title = p;
+    const up = el('button', 'icon-btn', '↑'); up.disabled = i === 0; up.onclick = () => move(i, -1);
+    const dn = el('button', 'icon-btn', '↓'); dn.onclick = () => move(i, 1);
+    const del = el('button', 'icon-btn', '✕'); del.onclick = () => savePhrases(phrases.filter((_, j) => j !== i));
+    row.append(play, t, up, dn, del); box.appendChild(row);
+  });
+}
+function move(i, d) { const j = i + d; if (j < 0 || j >= phrases.length) return; const a = [...phrases]; [a[i], a[j]] = [a[j], a[i]]; savePhrases(a); }
+async function savePhrases(list) { buildPhrases(await pywebview.api.set_phrases(list)); }
+$('#add_phrase').onclick = () => { const v = $('#new_phrase').value.trim(); if (v) { $('#new_phrase').value = ''; savePhrases([...phrases, v]); } };
+$('#new_phrase').addEventListener('keydown', e => { if (e.key === 'Enter') $('#add_phrase').click(); });
+
+// ── 연결 / 보안 ──
+let ST = {};
+$('#copy_url').onclick = () => copy(ST.url);
+$('#copy_local').onclick = () => copy(ST.local_url);
+$('#new_token').onclick = async () => { if (!confirm('접속 키를 새로 만들까요? 연결된 폰은 모두 다시 QR로 접속해야 합니다.')) return; await pywebview.api.new_token(); toast('새 QR 코드로 다시 접속하세요'); refresh(); };
+$('#save_port').onclick = async () => { const r = await pywebview.api.set_port($('#port').value); toast(r.ok ? '포트를 바꿨습니다. 새 QR로 접속하세요' : r.message); refresh(); };
+$('#open_folder').onclick = () => pywebview.api.open_folder();
+$('#hide_btn').onclick = () => pywebview.api.hide();
+$('#quit').onclick = () => { if (confirm('도깨비 목소리를 끝낼까요?')) pywebview.api.quit(); };
+
+// ── 상태 새로고침 ──
+function histHTML(items, n) {
+  if (!items.length) return '<div class="empty">아직 없습니다.</div>';
+  const esc = s => String(s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
+  return '<div class="hist">' + items.slice(0, n).map(h =>
+    `<span class="m">${h.time}</span><span class="m">${h.kind}</span><span>${esc(h.preset || '')}</span><span class="x" title="${esc(h.text)} · ${esc(h.who)}">${esc(h.text)} <span class="m">· ${esc(h.who)}</span></span>`).join('') + '</div>';
+}
+async function refresh() {
+  const s = await pywebview.api.state();
+  if (s.hidden) return;  // 창이 숨겨져 있는 동안은 건너뜀
+  ST = s;
+  const dot = $('#dot'), stat = $('#stat');
+  dot.className = 'dot ' + (!s.running ? 'bad' : s.paused ? 'pause' : 'ok');
+  stat.textContent = !s.running ? '서버 꺼짐' : s.paused ? '받기 꺼짐' : s.playing ? '🔊 재생 중' : '받는 중';
+  $('#err').classList.toggle('hidden', !s.error); $('#err').textContent = s.error;
+  $('#recv').checked = !s.paused;
+  if ($('#url_big').textContent !== s.url) {
+    $('#url_small').textContent = $('#url_big').textContent = s.url;
+    $('#qr_small').innerHTML = $('#qr_big').innerHTML = s.qr;
+  }
+  $('#home_hist').innerHTML = histHTML(s.history, 5);
+  $('#full_hist').innerHTML = histHTML(s.history, 100);
+  $('#client_list').innerHTML = s.clients.length
+    ? s.clients.map(c => `<div class="row"><span class="lbl">${c.kind}<span class="hint">${c.ip}</span></span><span class="m">${c.last}</span></div>`).join('')
+    : '<div class="empty">아직 접속한 기기가 없습니다.</div>';
+}
+</script>
+</body>
+</html>
