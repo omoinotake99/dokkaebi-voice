@@ -141,7 +141,7 @@ def main():
         shutil.copy(os.path.join(HERE, name), os.path.join(out, name))
 
     top = f"도깨비목소리_{VERSION}"
-    zpath = os.path.join(HERE, "dist", f"{top}.zip")
+    zpath = os.path.join(HERE, "dist", f"{NAME}_{VERSION}.zip")  # 파일 이름은 영문 (GitHub 가 한글을 지움)
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for name in ("설치.bat", "제거.bat", "install.ps1", "uninstall.ps1"):
             z.write(os.path.join(HERE, "installer", name), f"{top}/{name}")
