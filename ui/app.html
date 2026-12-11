@@ -316,7 +316,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
     <p class="lead">바꾸면 바로 저장됩니다.</p>
     <h2>소리</h2>
     <div class="group">
-      <div class="row"><span class="lbl">스피커</span><select id="output_device"></select></div>
+      <div class="row"><span class="lbl">스피커<span class="hint">이 프로그램 소리만 여기로 나옵니다 (다른 소리는 Windows 기본 스피커). 블루투스 스피커를 연결한 뒤 🔄 를 누르세요</span></span>
+        <span style="display:flex;gap:6px;align-items:center"><select id="output_device"></select>
+        <button class="btn small" id="spk_refresh" title="스피커 목록 새로 고침">🔄</button>
+        <button class="btn small" id="spk_test" title="고른 스피커에서 시험 소리">🔔 시험</button></span></div>
       <div class="row"><span class="lbl">최대 볼륨<span class="hint">폰의 볼륨은 이 안에서 조절됩니다. 아이 귀를 위해 너무 높이지 마세요</span></span>
         <span class="slider"><input type="range" id="max_volume" min="5" max="100" step="5"><span class="val" id="max_volume_v"></span></span></div>
       <div class="row"><span class="lbl">재생 전 무음<span class="hint">블루투스 스피커가 첫 글자를 먹으면 늘려 주세요</span></span>
@@ -343,6 +346,18 @@ const $ = s => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 let INIT, homePreset;
 
+function fillSpeakers(devs, cur) {
+  const sel = $('#output_device');
+  const list = cur && !devs.includes(cur) ? [...devs, cur] : devs;  // 지금 꺼진 블루투스라도 고른 것은 보이게
+  sel.innerHTML = '<option value="">Windows 기본 스피커</option>' + list.map(d =>
+    `<option value="${d.replace(/"/g, '&quot;').replace(/</g, '&lt;')}">${d.replace(/</g, '&lt;')}${devs.includes(d) ? '' : ' (연결 안 됨)'}</option>`).join('');
+  sel.value = cur || '';
+}
+async function refreshSpeakers(quiet) {
+  const r = await pywebview.api.speakers();
+  fillSpeakers(r.devices, r.current);
+  if (quiet !== true) toast(`스피커 ${r.devices.length}개를 찾았어요`);
+}
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
 function copy(text) { navigator.clipboard.writeText(text).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다')); }
 
@@ -350,6 +365,7 @@ function copy(text) { navigator.clipboard.writeText(text).then(() => toast('복�
 document.querySelectorAll('nav button[data-p]').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button[data-p]').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('section.page').forEach(s => s.classList.toggle('on', s.id === 'p-' + b.dataset.p));
+  if (b.dataset.p === 'settings') refreshSpeakers(true);
 });
 
 // ── 시작 ──
@@ -364,9 +380,9 @@ window.addEventListener('pywebviewready', async () => {
   $('#default_preset').value = s.default_preset;
   $('#default_preset').onchange = () => saveSettings();
 
-  $('#output_device').innerHTML = '<option value="">Windows 기본 스피커</option>' +
-    INIT.devices.map(d => `<option>${d.replace(/</g, '&lt;')}</option>`).join('');
-  $('#output_device').value = s.output_device;
+  fillSpeakers(INIT.devices, s.output_device);
+  $('#spk_refresh').onclick = refreshSpeakers;
+  $('#spk_test').onclick = async () => { const r = await pywebview.api.test_speaker(); toast(r.ok ? '🔔 시험 소리를 보냈어요' : r.message); };
   slider('#max_volume', s.max_volume, v => v + '%', saveSettings);
   slider('#lead_silence', s.lead_silence, v => (+v).toFixed(1) + '초', saveSettings);
   slider('#home_vol', 100, v => v + '%');

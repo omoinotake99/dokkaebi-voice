@@ -186,12 +186,21 @@ class Api:
             s["default_preset"] = data["default_preset"]
         s["max_volume"] = max(5, min(100, int(data.get("max_volume", s["max_volume"]))))
         dev = data.get("output_device", "")
-        s["output_device"] = dev if dev in core.output_devices() else ""
+        # 지금 꺼져 있는 블루투스 스피커라도 이미 고른 것이면 그대로 둠 (켜지면 그쪽으로 재생)
+        s["output_device"] = dev if dev in core.output_devices() or dev == s["output_device"] else ""
         s["lead_silence"] = max(0.0, min(2.0, float(data.get("lead_silence", s["lead_silence"]))))
         s["close_to_tray"] = bool(data.get("close_to_tray", True))
         s["emotion"] = max(0.0, min(2.0, float(data.get("emotion", s.get("emotion", 1.0)))))
         core.save_settings()
         return {"ok": True}
+
+    def speakers(self):
+        """스피커 목록 새로 고침 (블루투스 연결 뒤)."""
+        return {"devices": core.output_devices(refresh=True), "current": core.settings["output_device"]}
+
+    def test_speaker(self):
+        """고른 스피커로 짧은 시험 소리."""
+        return _result(lambda: core.test_speaker(), "시험 소리를 내지 못했습니다")
 
     def set_paused(self, on):
         core.settings["paused"] = bool(on)

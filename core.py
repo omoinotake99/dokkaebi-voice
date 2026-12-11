@@ -26,7 +26,7 @@ from aiohttp import web
 import fx
 
 APP_NAME = "도깨비 목소리"
-VERSION = "1.6.3"
+VERSION = "1.7.0"
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "DokkaebiVoice")
 SETTINGS_PATH = os.path.join(APP_DIR, "settings.json")
 os.makedirs(APP_DIR, exist_ok=True)
@@ -181,13 +181,31 @@ def note(kind, preset, text, who="이 창"):
 
 
 # ───────────────────────── 재생 ─────────────────────────
-def output_devices():
+_dev_lock = threading.Lock()
+
+
+def refresh_devices():
+    """PortAudio 장치 목록 새로 읽기 — 프로그램을 켠 뒤 연결한 블루투스 스피커도 보이게.
+    재생 중에는 하지 않음 (스트림이 끊기므로)."""
+    with _dev_lock:
+        if player.playing:
+            return False
+        try:
+            sd._terminate()
+        finally:
+            sd._initialize()
+        return True
+
+
+def output_devices(refresh=False):
     """MME 장치만 (같은 스피커가 여러 번 보이지 않게)."""
+    if refresh:
+        refresh_devices()
     out = []
     try:
         mme = next(i for i, h in enumerate(sd.query_hostapis()) if h["name"] == "MME")
         for d in sd.query_devices():
-            if d["hostapi"] == mme and d["max_output_channels"] > 0 and "Mapper" not in d["name"]:
+            if d["hostapi"] == mme and d["max_output_channels"] > 0 and "Mapper" not in d["name"] and "매퍼" not in d["name"]:
                 out.append(d["name"])
     except Exception:
         pass
@@ -227,9 +245,17 @@ class Player:
             g, data, sr = self.q.get()
             if g != self.gen:
                 continue
+            want = settings["output_device"]
+            dev = device_index(want)
+            if want and dev is None:  # 블루투스를 나중에 켰거나 다시 연결됨 → 목록 새로 읽고 한 번 더
+                refresh_devices()
+                dev = device_index(want)
+                if dev is None:
+                    note("오류", "", f"스피커 '{want}' 를 찾지 못해 Windows 기본 스피커로 재생합니다. 블루투스 연결을 확인하세요.")
             self.playing = True
             try:
-                sd.play(data, sr, device=device_index(settings["output_device"]))
+                with _dev_lock:
+                    sd.play(data, sr, device=dev)
                 sd.wait()
             except Exception as e:
                 note("오류", "", f"재생 실패: {e}")
@@ -447,6 +473,16 @@ async def play_sfx(sid, volume=100, who="이 창", force=False):
     st = await asyncio.get_running_loop().run_in_executor(None, fx.SFX[sid][1], sr)
     player.add(fx.finalize(st, sr, _vol(volume), lead=settings["lead_silence"]), sr)
     note("효과음", "", fx.SFX[sid][0], who)
+
+
+def test_speaker():
+    """고른 스피커에서 '띵동' 두 번 (볼륨은 최대 볼륨의 절반)."""
+    sr = 24000
+    t = np.arange(int(sr * 0.35)) / sr
+    env = np.exp(-t * 6)
+    tone = np.concatenate([np.sin(2 * np.pi * 880 * t) * env, np.sin(2 * np.pi * 660 * t) * env])
+    st = np.stack([tone, tone], axis=1).astype(np.float32) * 0.5
+    player.add(fx.finalize(st, sr, _vol(50), lead=settings["lead_silence"]), sr)
 
 
 # ───────────────────────── 네트워크 ─────────────────────────
